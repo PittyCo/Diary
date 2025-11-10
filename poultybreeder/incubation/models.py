@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.contrib.auth.models import User
 # Create your models here.
 
 
@@ -28,3 +28,22 @@ class IncubationDayProfile(models.Model):
 
     def __str__(self):
         return f"{self.species.name} - День {self.day_number}"
+
+
+class IncubationBatch(models.Model):
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='batches')
+    title = models.CharField(max_length=200)
+    species = models.ForeignKey(BirdSpecies, on_delete=models.PROTECT)
+    start_date = models.DateField()  # дата закладки
+    egg_count = models.PositiveIntegerField()
+    source = models.CharField(max_length=100, blank=True)  # "своя", "покупные" и т.д.
+    notes = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateField(null=True, blank=True)
+    hatch_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)  # %
+
+    def incubation_day(self, on_date=None):
+        import datetime
+        d = on_date or datetime.date.today()
+        return (d - self.start_date).days + 1
